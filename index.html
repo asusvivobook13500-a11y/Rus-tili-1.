@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rus tili podcast - Global Video Archive</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: #0f0f11;
+            --card-border: #1f1f22;
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.15);
+            --text-white: #ffffff;
+            --text-gray: #a1a1aa;
+            --blue: #60a5fa;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --green: #22c55e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-white); padding: 10px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 800px; padding-bottom: 80px; }
+
+        header { 
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; 
+            background: rgba(15, 15, 17, 0.8); padding: 12px 15px; border-radius: 20px; 
+            border: 1px solid var(--card-border); backdrop-filter: blur(10px); width: 100%;
+        }
+        .header-left { display: flex; align-items: center; gap: 8px; }
+        .site-logo { font-weight: 800; font-size: 13px; letter-spacing: 1px; color: var(--text-white); }
+        .mini-counter { background: var(--primary-glow); border: 1px solid var(--primary); padding: 1px 8px; border-radius: 20px; font-size: 11px; color: var(--primary); font-weight: 700; }
+
+        .category-filter {
+            display: flex; gap: 8px; overflow-x: auto; padding-bottom: 15px; width: 100%;
+            scrollbar-width: none;
+        }
+        .category-filter::-webkit-scrollbar { display: none; }
+        .cat-btn {
+            background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-gray);
+            padding: 8px 16px; border-radius: 12px; font-size: 11px; cursor: pointer; white-space: nowrap;
+            transition: 0.3s; font-weight: 500;
+        }
+        .cat-btn span { color: var(--primary); font-weight: 700; margin-left: 5px; opacity: 0.8; }
+        .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .cat-btn.active span { color: white; opacity: 1; }
+
+        .header-btns { display: flex; align-items: center; gap: 8px; }
+        .visit-counter { display: flex; align-items: center; gap: 5px; background: rgba(255, 255, 255, 0.05); padding: 6px 10px; border-radius: 12px; font-size: 12px; color: var(--text-gray); border: 1px solid var(--card-border); }
+
+        .add-btn { display: none; background: var(--primary); color: white; border: none; padding: 8px; border-radius: 10px; cursor: pointer; }
+        .admin-btn { background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); color: var(--text-gray); padding: 8px; border-radius: 10px; cursor: pointer; transition: 0.3s; }
+        .admin-btn.logged-in { border-color: var(--red); color: var(--red); background: rgba(248, 113, 113, 0.05); }
+
+        #video-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+        
+        .video-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; transition: 0.3s; position: relative; }
+        .video-card.watched { opacity: 0.6; }
+        
+        .video-title { font-size: 10px; font-weight: 600; line-height: 1.4; color: #f4f4f5; height: 28px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        
+        .video-preview-box { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #27272a; display: block; position: relative; }
+        .video-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+        .watched-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: var(--green); padding: 4px 10px; border-radius: 8px; font-size: 9px; font-weight: 900; display: none; border: 1px solid var(--green); z-index: 2; }
+        .watched .watched-label { display: block; }
+
+        .card-footer { display: flex; justify-content: space-between; align-items: center; }
+        .time-tag { display: flex; align-items: center; gap: 4px; font-size: 9px; color: var(--blue); font-weight: 600; background: rgba(96, 165, 250, 0.1); padding: 3px 6px; border-radius: 6px; }
+        .admin-actions { display: flex; gap: 4px; }
+        .icon-btn { background: rgba(255,255,255,0.03); border: 1px solid transparent; cursor: pointer; padding: 6px; display: flex; align-items: center; border-radius: 10px; transition: 0.2s; color: var(--text-gray); }
+        .icon-btn.active-view { color: var(--green) !important; background: rgba(34, 197, 94, 0.15) !important; border-color: rgba(34, 197, 94, 0.3); }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(12px); border-top: 1px solid var(--card-border); padding: 12px; display: flex; justify-content: center; align-items: center; z-index: 99; }
+        .edition-text { font-size: 9px; color: #555; letter-spacing: 2px; font-weight: 800; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(12px); }
+        .modal { background: #121214; padding: 25px; border-radius: 24px; width: 90%; max-width: 400px; border: 1px solid #27272a; }
+        .modal h3 { margin-bottom: 15px; text-align: center; }
+        .modal input, .modal textarea, .modal select { width: 100%; padding: 12px; background: #09090b; border: 1px solid #27272a; color: white; border-radius: 12px; margin-bottom: 10px; outline: none; }
+        .save-btn { background: var(--primary); color: white; border: none; padding: 14px; width: 100%; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="header-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <span class="site-logo">Rus tili podcast</span>
+            <div class="mini-counter" id="total-count">0/0</div>
+        </div>
+        <div class="header-btns">
+            <div class="visit-counter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> <span id="visit-count">0</span></div>
+            <button id="add-btn-element" class="add-btn" onclick="window.openM()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+            <button id="admin-main-btn" class="admin-btn" onclick="handleAdminAuth()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></button>
+        </div>
+    </header>
+
+    <div class="category-filter" id="cat-filter"></div>
+    <div id="video-grid"></div>
+</div>
+
+<div class="bottom-panel"><div class="edition-text">CHINGIZBEK EDITION</div></div>
+
+<div class="modal-overlay" id="modal">
+    <div class="modal">
+        <h3 id="modal-title">Новое видео</h3>
+        <input type="text" id="v-title" placeholder="Заголовок">
+        <input type="text" id="v-link" placeholder="YouTube ссылка">
+        <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+            <select id="v-cat-select"></select>
+            <button onclick="addNewCategory()" style="padding: 0 15px; border-radius: 12px; background: #27272a; color: white; border: 1px solid #3f3f46; cursor: pointer; font-size: 20px;">+</button>
+        </div>
+        <input type="text" id="v-time" placeholder="Длительность (00:00)">
+        <textarea id="v-note" placeholder="Заметка..." rows="2"></textarea>
+        <button class="save-btn" id="save-btn-firebase">СОХРАНИТЬ</button>
+        <button onclick="closeM()" style="background:none; border:none; color:var(--text-gray); width:100%; margin-top:10px; cursor:pointer;">Закрыть</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="auth-modal"><div class="modal" style="text-align: center;"><h3>Авторизация...</h3><p style="color:var(--text-gray); font-size:13px; margin-top:10px;">Подтвердите вход в Telegram</p><button onclick="cancelAuth()" style="background:none; border:none; color:var(--red); margin-top:20px; cursor:pointer; font-weight:700;">ОТМЕНА</button></div></div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = { databaseURL: "https://stream-shelf-b9099-default-rtdb.firebaseio.com", projectId: "stream-shelf-b9099" };
+    const app = initializeApp(firebaseConfig);
+    const db_fb = getDatabase(app);
+    const videoRef = ref(db_fb, 'videos_rus_podcast'); 
+    const visitRef = ref(db_fb, 'visits_rus_podcast');
+
+    const BOT_TOKEN = '8680483964:AAGax2i7TZqReTW4NpXcseLR5oreGUe-7L8';
+    const ADMIN_CHAT_ID = 5256241453; 
+    
+    let isAdmin = false, lastUpdateId = 0, isPolling = false, editId = null, currentData = null, currentFilter = 'all';
+    let watchedList = JSON.parse(localStorage.getItem('watched_rus_podcast') || '[]');
+
+    onValue(visitRef, (s) => document.getElementById('visit-count').innerText = s.val() || 0);
+    if (!sessionStorage.getItem('rus_podcast_counted')) {
+        runTransaction(visitRef, (c) => (c || 0) + 1);
+        sessionStorage.setItem('rus_podcast_counted', 'true');
+    }
+
+    window.toggleWatched = (id) => {
+        watchedList.includes(id) ? watchedList = watchedList.filter(i => i !== id) : watchedList.push(id);
+        localStorage.setItem('watched_rus_podcast', JSON.stringify(watchedList));
+        render(currentData);
+    };
+
+    window.filterCat = (cat) => { currentFilter = cat; render(currentData); };
+
+    window.addNewCategory = () => {
+        const newCat = prompt("Введите название нового раздела:");
+        if (newCat && newCat.trim() !== "") {
+            const select = document.getElementById('v-cat-select');
+            const opt = document.createElement('option');
+            opt.value = opt.innerText = newCat.trim();
+            opt.selected = true;
+            select.appendChild(opt);
+        }
+    };
+
+    // ZAMETKANI TO'G'RI CHIQARISH
+    window.showNote = (id) => {
+        if (!currentData || !currentData[id]) return;
+        const note = currentData[id].note;
+        if (!note || note.trim() === "") {
+            alert("Заметка пуста.");
+        } else {
+            alert("Заметка:\n\n" + note);
+        }
+    };
+
+    function render(data) {
+        currentData = data;
+        const grid = document.getElementById('video-grid');
+        const filterBox = document.getElementById('cat-filter');
+        grid.innerHTML = '';
+        if(!data) return;
+
+        const keys = Object.keys(data);
+        const stats = { all: { total: keys.length, watched: 0 } };
+        
+        keys.forEach(id => {
+            const v = data[id];
+            const cat = v.category || 'Natasha & Katya';
+            if(!stats[cat]) stats[cat] = { total: 0, watched: 0 };
+            stats[cat].total++;
+            if(watchedList.includes(id)) {
+                stats[cat].watched++;
+                stats.all.watched++;
+            }
+        });
+
+        filterBox.innerHTML = `<button class="cat-btn ${currentFilter === 'all' ? 'active' : ''}" onclick="filterCat('all')">Все <span>${stats.all.watched}/${stats.all.total}</span></button>`;
+        Object.keys(stats).sort().forEach(c => {
+            if(c === 'all') return;
+            filterBox.innerHTML += `<button class="cat-btn ${currentFilter === c ? 'active' : ''}" onclick="filterCat('${c}')">${c} <span>${stats[c].watched}/${stats[c].total}</span></button>`;
+        });
+
+        const select = document.getElementById('v-cat-select');
+        const oldVal = select.value;
+        select.innerHTML = '';
+        Object.keys(stats).forEach(c => {
+            if(c === 'all') return;
+            const opt = document.createElement('option');
+            opt.value = opt.innerText = c;
+            if(c === oldVal) opt.selected = true;
+            select.appendChild(opt);
+        });
+
+        let displayKeys = [...keys];
+        if (currentFilter === 'all') {
+            for (let i = displayKeys.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [displayKeys[i], displayKeys[j]] = [displayKeys[j], displayKeys[i]];
+            }
+        } else {
+            displayKeys.reverse();
+        }
+
+        displayKeys.forEach((id) => {
+            const v = data[id];
+            const cat = v.category || 'Natasha & Katya';
+            if(currentFilter !== 'all' && cat !== currentFilter) return;
+
+            const isWatched = watchedList.includes(id);
+            const ytId = v.url.match(/(?:youtu\.be\/|youtube\.com(?:\/embed\/|\/v\/|\/watch\?v=|\/user\/\S+|\/ytscreeningroom\?v=))([\w\-]{11})/)?.[1];
+            const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : '';
+
+            grid.innerHTML += `
+                <div class="video-card ${isWatched ? 'watched' : ''}">
+                    <div class="video-title">${v.name}</div>
+                    <a href="${v.url}" target="_blank" class="video-preview-box">
+                        <img src="${thumb}">
+                        <div class="watched-label">ПРОСМОТРЕНО</div>
+                    </a>
+                    <div class="card-footer">
+                        <div class="time-tag">⏱ ${v.time || '00:00'}</div>
+                        <div class="admin-actions">
+                            <button onclick="window.toggleWatched('${id}')" title="Просмотрено" class="icon-btn ${isWatched ? 'active-view' : ''}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${isWatched ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                            ${isAdmin ? `
+                                <button onclick="window.editVideoFB('${id}')" class="icon-btn" style="color:var(--yellow)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button onclick="window.delVideoFB('${id}')" class="icon-btn" style="color:var(--red)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+                            ` : ''}
+                            <button onclick="window.showNote('${id}')" title="Заметка" class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+                        </div>
+                    </div>
+                </div>`;
+        });
+        document.getElementById('total-count').innerText = `${stats.all.watched}/${stats.all.total}`;
+    }
+
+    onValue(videoRef, (snapshot) => render(snapshot.val()));
+
+    window.openM = () => { 
+        document.getElementById('modal-title').innerText = "Новое видео";
+        document.getElementById('modal').style.display = 'flex'; 
+    };
+    window.closeM = () => { 
+        document.getElementById('modal').style.display = 'none'; 
+        editId = null; 
+        document.querySelectorAll('.modal input, .modal textarea').forEach(i => i.value = ''); 
+    };
+
+    document.getElementById('save-btn-firebase').onclick = () => {
+        const vData = {
+            name: document.getElementById('v-title').value,
+            url: document.getElementById('v-link').value,
+            category: document.getElementById('v-cat-select').value,
+            time: document.getElementById('v-time').value,
+            note: document.getElementById('v-note').value
+        };
+        if(!vData.name || !vData.url) return alert("Заполните данные!");
+        editId ? update(ref(db_fb, 'videos_rus_podcast/' + editId), vData) : push(videoRef, vData);
+        window.closeM();
+    };
+
+    window.editVideoFB = (id) => {
+        const v = currentData[id];
+        editId = id;
+        document.getElementById('modal-title').innerText = "Изменить видео";
+        document.getElementById('v-title').value = v.name;
+        document.getElementById('v-link').value = v.url;
+        document.getElementById('v-cat-select').value = v.category || 'Natasha & Katya';
+        document.getElementById('v-time').value = v.time || "";
+        document.getElementById('v-note').value = v.note || "";
+        document.getElementById('modal').style.display = 'flex';
+    };
+
+    window.delVideoFB = (id) => { if(confirm("Удалить?")) remove(ref(db_fb, 'videos_rus_podcast/' + id)); };
+
+    window.handleAdminAuth = async function() {
+        if (isAdmin) { if(confirm("Выйти?")) { isAdmin = false; updateUI(); } return; }
+        document.getElementById('auth-modal').style.display = 'flex';
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: "🔐 Вход RUS TILI", reply_markup: { inline_keyboard: [[{ text: "✅ OK", callback_data: "login_ok" }]] } })
+        });
+        isPolling = true; checkTelegram();
+    }
+
+    async function checkTelegram() {
+        if (!isPolling) return;
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdateId + 1}&timeout=30`);
+            const data = await res.json();
+            if (data.ok && data.result.length > 0) {
+                for (let item of data.result) {
+                    lastUpdateId = item.update_id;
+                    if (item.callback_query?.data === "login_ok") {
+                        isAdmin = true; isPolling = false; document.getElementById('auth-modal').style.display = 'none'; updateUI();
+                    }
+                }
+            }
+        } catch (e) {}
+        if (isPolling) setTimeout(checkTelegram, 800);
+    }
+
+    function updateUI() {
+        document.getElementById('add-btn-element').style.display = isAdmin ? 'block' : 'none';
+        document.getElementById('admin-main-btn').className = isAdmin ? 'admin-btn logged-in' : 'admin-btn';
+        render(currentData);
+    }
+
+    window.cancelAuth = () => { isPolling = false; document.getElementById('auth-modal').style.display = 'none'; }
+</script>
+</body>
+</html>
